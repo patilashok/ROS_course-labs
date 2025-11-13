@@ -1,5 +1,7 @@
 # A Beginner’s Guide to Reinforcement Learning and its Basic Implementation from Scratch
 
+
+
 find original docs here : https://medium.com/analytics-vidhya/a-beginners-guide-to-reinforcement-learning-and-its-basic-implementation-from-scratch-2c0b5444cc49
 
 ### Submission format:
@@ -136,15 +138,33 @@ We’ll be using the Gym environment called `Taxi-V2` where all of the details
 _We need first install_ `gym`_. Executing the following code should work:_
 
 ``` python
-!pip install cmake 'gym[atari]' scipy
+!pip install git+https://github.com/Kojoley/atari-py.git
 ```
 
-_Once installed, we can load the game environment and render how it looks:_
+#### Fixes:
+first start by defining a function, running on a normal system might not need it but to fix the formatting issues of kaggle's output we need this:
+```python
+import gym
+import re
+
+def render_taxi(text):    
+    # Handle possible list return (Gym sometimes wraps output in a list)
+    if text != []:
+        op = text[0]
+        op1 = re.sub(r'\x1b\[43m \x1b\[0m', '□', op)
+        # Remove all other ANSI escape codes (color codes)
+        output_clean = re.sub(r'\x1b\[[0-9;]*m', '', op1)
+        print(output_clean)
+
+```
+
+_Once installed and with the new function, we can load the game environment and render how it looks:_
 
 ``` python
-import gym    
-env = gym.make("Taxi-v2").env    
-env.render()
+import gym  
+env = gym.make("Taxi-v3", render_mode="ansi").env 
+env.reset()
+render_taxi(env.render())
 ```
 
 The core gym interface is `env`, which is the **_unified environment interface_**.
@@ -170,9 +190,9 @@ Here’s our restructured problem statement _(from_ [_Gym docs_](https://gym.o
 _Let’s dive more into the environment -_
 
 ``` python
-env.reset() # reset environment to a new, random state   
-env.render()    
-print("Action Space {}".format(env.action_space))   
+env.reset() # reset environment to a new, random state 
+render_taxi(env.render())
+print("Action Space {}".format(env.action_space)) 
 print("State Space {}".format(env.observation_space))
 ```
 ![](https://miro.medium.com/v2/resize:fit:147/1*dLwD689DiC_B1zIDD68qzQ.png)
@@ -202,10 +222,11 @@ The optimal action for each state is the action that has the **_highest cumulat
 Let’s take our illustration, encode its state, and give it to the environment to render in `gym`. Recall that we have our taxi at _row 3, column 1_, our passenger is at _location 2_, and the destination is _location 0_. Using the `Taxi-V2` state encoding method, we can do the following:
 
 ```python
-state = env.encode(3, 1, 2, 0)   
-#(taxi row, taxi column, passenger index, destination index)  
-print("State:", state)env.s = state  
-env.render()
+state = env.encode(3, 1, 2, 0) 
+#(taxi row, taxi column, passenger index, destination index)
+print("State:", state)
+env.s = state
+render_taxi(env.render())
 ```
 
 ![](https://miro.medium.com/v2/resize:fit:147/1*dLwD689DiC_B1zIDD68qzQ.png)
@@ -272,42 +293,50 @@ We execute the chosen action in the environment to obtain the `next_state` and
 
 ```python
 %%time
-"""Training the agent"""
+"""Training the agent with a progress bar"""
 import random
-from IPython.display import clear_output
+import numpy as np
+from tqdm import trange  # tqdm provides a one-line progress bar
+
 # Hyperparameters
 alpha = 0.1
 gamma = 0.6
 epsilon = 0.1
+
 # For plotting metrics
 all_epochs = []
 all_penalties = []
-for i in range(1, 100001):
+
+episodes = 100_000
+
+for i in trange(1, episodes + 1, desc="Training Agent", ncols=100):
     state = env.reset()
-epochs, penalties, reward, = 0, 0, 0
+    epochs, penalties, reward = 0, 0, 0
     done = False
-    
+
     while not done:
         if random.uniform(0, 1) < epsilon:
-            action = env.action_space.sample() # Explore action space
+            action = env.action_space.sample()  # Explore action space
         else:
-            action = np.argmax(q_table[state]) # Exploit learned values
-next_state, reward, done, info = env.step(action) 
-        
+            action = np.argmax(q_table[state])  # Exploit learned values
+
+        next_state, reward, done, info = env.step(action)
+
         old_value = q_table[state, action]
         next_max = np.max(q_table[next_state])
-        
         new_value = (1 - alpha) * old_value + alpha * (reward + gamma * next_max)
         q_table[state, action] = new_value
-if reward == -10:
+
+        if reward == -10:
             penalties += 1
-state = next_state
+
+        state = next_state
         epochs += 1
-        
-    if i % 100 == 0:
-        clear_output(wait=True)
-        print(f"Episode: {i}")
-print("Training finished.\n")
+
+    all_epochs.append(epochs)
+    all_penalties.append(penalties)
+
+print("\nTraining finished.")
 ```
 
 
@@ -348,7 +377,7 @@ if reward == -10:
             penalties += 1
 epochs += 1
 total_penalties += penalties
-    total_epochs += epochs
+total_epochs += epochs
 print(f"Results after {episodes} episodes:")
 print(f"Average timesteps per episode: {total_epochs / episodes}")
 print(f"Average penalties per episode: {total_penalties / episodes}")
@@ -359,6 +388,8 @@ _Output:_
 Results after 100 episodes:  
 Average timesteps per episode: 12.3  
 Average penalties per episode: 0.0
+
+Go ahead and try different values for different episode, you will see the number reduce.
 
 We can see that the agent’s performance improved significantly and it incurred no penalties, which means it performed the correct pickup/dropoff actions with _100 different passengers._
 
