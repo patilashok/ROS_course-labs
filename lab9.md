@@ -2,12 +2,12 @@
 
 
 
-find original docs here : https://medium.com/analytics-vidhya/a-beginners-guide-to-reinforcement-learning-and-its-basic-implementation-from-scratch-2c0b5444cc49
+Find original docs here: https://medium.com/analytics-vidhya/a-beginners-guide-to-reinforcement-learning-and-its-basic-implementation-from-scratch-2c0b5444cc49
 
 ### Submission format:
-Please create a new notebook on colab and use that to run this and attach the notebook to classroom , 
-If you wanna run it locally you can zip the code files and add it ,
-You could also do it on kaggle and add .ipynb to classroom
+Please create a new notebook on Kaggle, run this in it, and attach the notebook to the classroom. 
+If you wanna run it locally, you can zip the code files and add them,
+You could also do it on Colab and add .ipynb to the classroom
 
 ## Intro:
 
